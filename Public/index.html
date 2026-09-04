@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiamat HP Bar</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            background-color: #0d0d14;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            position: relative;
+        }
+
+        /* FONDO A PANTALLA COMPLETA */
+        .background-stage {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            background-size: cover;
+            background-position: center;
+            transition: background-image 0.8s ease-in-out;
+            filter: brightness(0.7);
+        }
+
+        /* CAPA DE INTERFAZ */
+        .ui-layer {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 30px;
+            padding-bottom: 30px;
+        }
+
+        /* GRUPO SUPERIOR */
+        .top-content {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: #ffd700;
+            margin: 0 0 15px 0;
+            font-size: 2.8rem;
+            text-shadow: 0 0 12px rgba(0,0,0,0.9), 0 0 5px #ff9800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* BARRA DE VIDA DEBAJO DEL TÍTULO */
+        .hp-container {
+            width: 100%;
+            height: 42px;
+            background: rgba(0, 0, 0, 0.75);
+            border: 3px solid #ffd700;
+            border-radius: 25px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+        }
+
+        .hp-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #2e7d32, #4caf50);
+            transition: width 0.5s ease-out, background 0.5s ease;
+        }
+
+        /* ESTADOS DE COLOR SEGÚN PORCENTAJE DE VIDA */
+        .hp-fill.warning {
+            background: linear-gradient(90deg, #f57f17, #ffb300);
+        }
+
+        .hp-fill.danger {
+            background: linear-gradient(90deg, #b71c1c, #f44336);
+        }
+
+        .hp-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            top: 8px;
+            font-weight: 800;
+            font-size: 1.2rem;
+            text-shadow: 0 0 6px #000, 0 0 3px #000;
+            letter-spacing: 1px;
+        }
+
+        /* TARJETAS DE LAS CABEZAS (SEMITRANSPARENTES ABAJO) */
+        .heads-container {
+            display: flex;
+            gap: 15px;
+            background: rgba(0, 0, 0, 0.35);
+            padding: 15px 25px;
+            border-radius: 18px;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+        }
+
+        .head-card {
+            width: 100px;
+            height: 100px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 13px;
+            transition: all 0.5s ease;
+            background: rgba(15, 15, 25, 0.45);
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .head-card span { font-size: 24px; margin-bottom: 4px; }
+
+        /* BORDES TRANSPARENTES Y BRILLANTES */
+        .white { color: #fff; border: 2px solid rgba(255, 255, 255, 0.7); box-shadow: 0 0 10px rgba(255, 255, 255, 0.2); }
+        .black { color: #ccc; border: 2px solid rgba(120, 120, 120, 0.7); box-shadow: 0 0 10px rgba(0, 0, 0, 0.5); }
+        .green { color: #81c784; border: 2px solid rgba(46, 125, 50, 0.8); box-shadow: 0 0 10px rgba(76, 175, 80, 0.3); }
+        .blue  { color: #64b5f6; border: 2px solid rgba(21, 101, 192, 0.8); box-shadow: 0 0 10px rgba(33, 150, 243, 0.3); }
+        .red   { color: #e57373; border: 2px solid rgba(198, 40, 40, 0.8); box-shadow: 0 0 10px rgba(244, 67, 54, 0.3); }
+
+        /* APAGADO AL DORMIR/ACTIVAR */
+        .sleeping {
+            filter: grayscale(100%);
+            opacity: 0.15;
+            transform: scale(0.85);
+            border-color: rgba(255, 255, 255, 0.1) !important;
+            box-shadow: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- CAPA DE FONDO -->
+    <div id="bg-stage" class="background-stage"></div>
+
+    <!-- CAPA DE INTERFAZ -->
+    <div class="ui-layer">
+        <!-- BLOQUE SUPERIOR -->
+        <div class="top-content">
+            <h1>REINA DE LOS DRAGONES</h1>
+            <div class="hp-container">
+                <div id="hp-fill" class="hp-fill"></div>
+                <div id="hp-text" class="hp-text">1000 / 1000 HP</div>
+            </div>
+        </div>
+
+        <!-- BLOQUE INFERIOR -->
+        <div class="heads-container">
+            <div id="head-1" class="head-card white">
+                <span>❄️</span> Blanca
+            </div>
+            <div id="head-2" class="head-card black">
+                <span>🎯</span> Negra
+            </div>
+            <div id="head-3" class="head-card green">
+                <span>💧</span> Verde
+            </div>
+            <div id="head-4" class="head-card blue">
+                <span>⚡</span> Azul
+            </div>
+            <div id="head-5" class="head-card red">
+                <span>🔥</span> Roja
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const bgStage = document.getElementById('bg-stage');
+
+        // MAPA DE IMÁGENES POR ETAPAS DE VIDA
+        const stageImages = {
+            5: '/tiamat-5.jpg', // 5 Cabezas (100% - 81%)
+            4: '/tiamat-4.jpg', // 4 Cabezas (80% - 61%)
+            3: '/tiamat-3.jpg', // 3 Cabezas (60% - 41%)
+            2: '/tiamat-2.jpg', // 2 Cabezas (40% - 21%)
+            1: '/tiamat-1.jpg', // 1 Cabeza  (20% - 1%)
+            0: '/tiamat-0.jpg'  // Derrotado  (0%)
+        };
+
+        // PRECARGA DE IMÁGENES EN MEMORIA PARA EVITAR PARPADEOS AL CAMBIAR
+        Object.values(stageImages).forEach(src => {
+            const img = new Image();
+            img.src = src;
+        });
+
+        let currentStage = 5;
+        bgStage.style.backgroundImage = `url('${stageImages[5]}')`;
+
+        socket.on('update-hp', (data) => {
+            const hp = data.hp;
+            const maxHp = data.maxHp;
+            const percentage = (hp / maxHp) * 100;
+
+            // Actualizar barra de vida
+            const hpFill = document.getElementById('hp-fill');
+            hpFill.style.width = percentage + '%';
+            document.getElementById('hp-text').innerText = `${hp} / ${maxHp} HP`;
+
+            // Color de la barra
+            if (percentage <= 25) {
+                hpFill.className = 'hp-fill danger';
+            } else if (percentage <= 50) {
+                hpFill.className = 'hp-fill warning';
+            } else {
+                hpFill.className = 'hp-fill';
+            }
+
+            // Determinar etapa según la vida restante
+            let newStage = 5;
+            if (percentage <= 0) newStage = 0;
+            else if (percentage <= 20) newStage = 1;
+            else if (percentage <= 40) newStage = 2;
+            else if (percentage <= 60) newStage = 3;
+            else if (percentage <= 80) newStage = 4;
+
+            // Cambiar la imagen de fondo solo si cambia de etapa
+            if (newStage !== currentStage) { 
+                currentStage = newStage;
+                bgStage.style.backgroundImage = `url('${stageImages[newStage]}')`;
+            }
+
+            // Apagado de las tarjetas
+            document.getElementById('head-1').classList.toggle('sleeping', percentage <= 80);
+            document.getElementById('head-2').classList.toggle('sleeping', percentage <= 60);
+            document.getElementById('head-3').classList.toggle('sleeping', percentage <= 40);
+            document.getElementById('head-4').classList.toggle('sleeping', percentage <= 20);
+            document.getElementById('head-5').classList.toggle('sleeping', hp <= 0);
+        });
+    </script>
+</body>
+</html>

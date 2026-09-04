@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control DM - Tiamat</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            background: #12121c; color: #fff; font-family: system-ui, -apple-system, sans-serif;
+            padding: 15px; margin: 0; text-align: center;
+        }
+        h2 { color: #ffd700; margin-top: 5px; margin-bottom: 15px; font-size: 1.4rem; }
+        .card {
+            background: #1e1e2d; border: 1px solid #33334d; border-radius: 12px;
+            padding: 15px; margin-bottom: 15px; text-align: left;
+        }
+        .card-title {
+            font-size: 0.9rem; font-weight: bold; color: #ffd700;
+            text-transform: uppercase; margin-bottom: 10px; display: block;
+        }
+        .input-group { display: flex; gap: 8px; margin-bottom: 10px; }
+        input[type="number"] {
+            flex: 1; padding: 12px; font-size: 16px; border-radius: 8px;
+            border: 1px solid #444; background: #0d0d14; color: #fff; text-align: center;
+        }
+        button {
+            padding: 12px 16px; font-size: 15px; font-weight: bold; border: none;
+            border-radius: 8px; cursor: pointer; transition: background 0.2s;
+        }
+        .btn-damage { background: #d32f2f; color: #fff; }
+        .btn-config { background: #ff9800; color: #000; }
+        .btn-reset { background: #388e3c; color: #fff; width: 100%; margin-top: 8px; }
+        .grid-d20 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+        .btn-d20 { background: #283593; color: #fff; font-size: 14px; padding: 10px 0; }
+        .status-box { text-align: center; font-size: 1.2rem; font-weight: bold; color: #4caf50; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+    <h2>🐉 Control DM: Tiamat</h2>
+
+    <div class="status-box" id="current-status">HP: -- / --</div>
+
+    <!-- SECCIÓN 1: TIRADA DE DADO D20 O DAÑO PERSONALIZADO -->
+    <div class="card">
+        <span class="card-title">🎲 Aplicar Daño / Resultado D20</span>
+        <div class="input-group">
+            <input type="number" id="damage-input" placeholder="Valor del D20 / Daño" min="1">
+            <button class="btn-damage" onclick="applyCustomDamage()">Aplicar</button>
+        </div>
+        <div class="grid-d20">
+            <button class="btn-d20" onclick="applyDamage(5)">D20: 5</button>
+            <button class="btn-d20" onclick="applyDamage(10)">D20: 10</button>
+            <button class="btn-d20" onclick="applyDamage(15)">D20: 15</button>
+            <button class="btn-d20" onclick="applyDamage(20)">🎯 Crítico: 20</button>
+            <button class="btn-d20" style="background:#c62828" onclick="applyDamage(50)">-50 HP</button>
+            <button class="btn-d20" style="background:#c62828" onclick="applyDamage(100)">-100 HP</button>
+        </div>
+    </div>
+
+    <!-- SECCIÓN 2: AJUSTE DE VIDA PARA BATALLA FINAL -->
+    <div class="card">
+        <span class="card-title">⚙️ Configurar Batalla Final</span>
+        <div class="input-group">
+            <input type="number" id="max-hp-input" placeholder="Nuevo HP Total" min="1">
+            <button class="btn-config" onclick="setNewMaxHP()">Fijar HP</button>
+        </div>
+        <button class="btn-reset" onclick="resetHP()">🔄 Reiniciar Batalla al Máximo</button>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+
+        socket.on('update-hp', (data) => {
+            document.getElementById('current-status').innerText = `HP Actual: ${data.hp} / ${data.maxHp}`;
+        });
+
+        function applyDamage(amount) {
+            socket.emit('apply-damage', amount);
+        }
+
+        function applyCustomDamage() {
+            const input = document.getElementById('damage-input');
+            const val = parseInt(input.value, 10);
+            if (!isNaN(val) && val > 0) {
+                socket.emit('apply-damage', val);
+                input.value = '';
+            }
+        }
+
+        function setNewMaxHP() {
+            const input = document.getElementById('max-hp-input');
+            const val = parseInt(input.value, 10);
+            if (!isNaN(val) && val > 0) {
+                socket.emit('set-max-hp', val);
+                input.value = '';
+            } else {
+                alert("Escribe un número de HP válido");
+            }
+        }
+
+        function resetHP() {
+            socket.emit('reset-hp');
+        }
+    </script>
+</body>
+</html>
